@@ -113,14 +113,19 @@ elif [[ "$REQUIREMENTS" -nt "$STAMP" ]]; then
 fi
 
 if $NEEDS_INSTALL; then
-    "$PYTHON" -m pip install --quiet --upgrade pip > /dev/null 2>&1
-    "$PYTHON" -m pip install --quiet -r "$REQUIREMENTS" > /dev/null 2>&1
+    print_info "Upgrading pip..."
+    "$PYTHON" -m pip install --upgrade pip
+    if [[ $? -ne 0 ]]; then
+        fail_exit "pip upgrade failed. Check your internet connection."
+    fi
     
+    print_info "Installing packages from requirements.txt..."
+    "$PIP" install -r "$REQUIREMENTS"
     if [[ $? -ne 0 ]]; then
         fail_exit "pip install failed. Check requirements.txt or your internet connection."
     fi
     
-    # Write stamp
+    # Write stamp only after successful install
     date > "$STAMP"
     print_ok "Dependencies installed"
 else

@@ -121,14 +121,26 @@ if (-not (Test-Path $STAMP)) {
 }
 
 if ($needsInstall) {
-    & $PYTHON -m pip install --quiet --upgrade pip 2>&1 | Out-Null
-    & $PYTHON -m pip install --quiet -r $REQUIREMENTS 2>&1
+    # cd into backend first — avoids the & $PYTHON path quoting issue on Windows
+    Push-Location $BACKEND
 
+    Write-Info "Upgrading pip..."
+    .\.venv\Scripts\python.exe -m pip install --upgrade pip
     if ($LASTEXITCODE -ne 0) {
+        Pop-Location
+        Pause-OnFail "pip upgrade failed. Check your internet connection."
+    }
+
+    Write-Info "Installing packages from requirements.txt..."
+    .\.venv\Scripts\pip.exe install -r requirements.txt
+    if ($LASTEXITCODE -ne 0) {
+        Pop-Location
         Pause-OnFail "pip install failed. Check requirements.txt or your internet connection."
     }
 
-    # Write stamp
+    Pop-Location
+
+    # Only write stamp after a confirmed successful install
     Get-Date | Out-File $STAMP -Encoding utf8
     Write-Ok "Dependencies installed"
 } else {
@@ -180,10 +192,11 @@ if ($portInUse) {
     # ── Step 6: Start FastAPI backend in a new window ─────────────────────────
     Write-Step "Starting QuantPulse backend (port $PORT)..."
 
-    $backendCmd = "`"$PYTHON`" -m uvicorn server:app --host 127.0.0.1 --port $PORT --log-level warning"
+    # Use relative path consistently (avoids quoting issues on Windows)
+    $backendCmd = "cd /d `"$BACKEND`" && .\.venv\Scripts\python.exe -m uvicorn server:app --host 127.0.0.1 --port $PORT --log-level warning"
 
     Start-Process -FilePath "cmd.exe" `
-        -ArgumentList "/k title QuantPulse Backend && cd /d `"$BACKEND`" && $backendCmd" `
+        -ArgumentList "/k title QuantPulse Backend && $backendCmd" `
         -WindowStyle Normal
 
     # Wait for backend to respond (up to 15 seconds)
