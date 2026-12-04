@@ -1,0 +1,17 @@
+# Backend-specific gitignore
+# (root .gitignore already covers most things)
+
+# Firebase service account — NEVER commit
+serviceAccountKey.json
+*.json
+!package.json
+
+# Local environment values
+.env
+
+# Virtual environment
+.venv/
+venv/
+
+# Install stamp
+.install_stamp

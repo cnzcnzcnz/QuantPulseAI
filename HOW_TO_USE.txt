@@ -1,0 +1,160 @@
+════════════════════════════════════════════════════════════════════════
+  QuantPulse AI — 2-Click Windows Launcher
+════════════════════════════════════════════════════════════════════════
+
+╔════════════════════════════════════════════════════════════════════╗
+║                                                                    ║
+║   1. Double-click "Launch QuantPulse.bat"                          ║
+║                                                                    ║
+║   2. Wait ~2 minutes (first time only) while it installs packages ║
+║                                                                    ║
+║   3. Done! Backend + Browser open automatically                   ║
+║                                                                    ║
+╚════════════════════════════════════════════════════════════════════╝
+
+
+WHAT YOU'LL SEE:
+─────────────────────────────────────────────────────────────────────
+
+Window 1: Launcher (this closes after setup)
+┌────────────────────────────────────────────────────────────────┐
+│  ██████╗ ██╗   ██╗ █████╗ ███╗   ██╗████████╗                 │
+│  ██╔═══██╗██║   ██║██╔══██╗████╗  ██║╚══██╔══╝                 │
+│  ██║   ██║██║   ██║███████║██╔██╗ ██║   ██║                    │
+│  ██║▄▄ ██║██║   ██║██╔══██║██║╚██╗██║   ██║                    │
+│  ╚██████╔╝╚██████╔╝██║  ██║██║ ╚████║   ██║                    │
+│   ╚══▀▀═╝  ╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝                   │
+│   PULSE AI  —  BYOK v2.6  —  Windows Launcher                   │
+│                                                                  │
+│  ► Checking Python...                                           │
+│    ✔ Found: Python 3.13.3  (C:\Python313\python.exe)           │
+│  ► Checking virtual environment...                              │
+│    ✔ .venv exists                                               │
+│  ► Checking Python dependencies...                              │
+│    ✔ Dependencies up to date                                    │
+│  ► Checking uv (TradingView MCP runtime)...                     │
+│    ✔ uv available                                               │
+│    ✔ tradingview-mcp-server ready                               │
+│  ► Checking port 8000...                                        │
+│  ► Starting QuantPulse backend (port 8000)...                   │
+│    ✔ Backend is up at http://localhost:8000                     │
+│  ► Opening QuantPulse AI in your browser...                     │
+│    ✔ Browser opened                                             │
+│                                                                  │
+│  ════════════════════════════════════════════════                │
+│   QuantPulse AI is running!                                      │
+│                                                                  │
+│   Browser :  file://...quantpulse_ai...html                      │
+│   Backend :  http://localhost:8000                               │
+│   API Docs:  http://localhost:8000/docs                          │
+│                                                                  │
+│   To stop the backend, close the QuantPulse Backend window.      │
+│  ════════════════════════════════════════════════                │
+│                                                                  │
+│  Press any key to close this launcher...                         │
+└────────────────────────────────────────────────────────────────┘
+
+
+Window 2: Backend (keeps running in background)
+┌────────────────────────────────────────────────────────────────┐
+│ QuantPulse Backend                                             │
+├────────────────────────────────────────────────────────────────┤
+│ C:\Users\USER\Documents\QuantPulse\backend>                    │
+│ INFO:     Started server process [12345]                       │
+│ INFO:     Waiting for application startup.                     │
+│ INFO:     Application startup complete.                        │
+│ INFO:     Uvicorn running on http://127.0.0.1:8000             │
+│ INFO:     127.0.0.1:52341 - "GET / HTTP/1.1" 200 OK            │
+│                                                                  │
+│ [Keep this window open while using QuantPulse]                  │
+└────────────────────────────────────────────────────────────────┘
+
+
+Window 3: Your Browser
+┌────────────────────────────────────────────────────────────────┐
+│  QuantPulse AI — Technical, Fundamental & Social Intel Terminal │
+│  [BYOK v2.6]                                                    │
+│                                                                  │
+│  Tabs: [1. Dual Analyzer] [2. Screener] [3. Backtest] ...      │
+│                                                                  │
+│  Active Asset: [IDX:BBCA ▼]  [Import CSV]                       │
+│  [Run AI Dual Analysis] ← Click here!                           │
+│                                                                  │
+│  Chart: Candles + EMA(20) cyan + EMA(50) amber + Volume         │
+│  KPIs:  Close | RSI | EMA | ATR | RelVol | Fundamentals        │
+│  Social Feed: X/Threads catalyst cards                          │
+└────────────────────────────────────────────────────────────────┘
+
+
+QUICK START STEPS:
+─────────────────────────────────────────────────────────────────────
+
+1. Try it immediately (without OpenAI key):
+   → Click "Run AI Dual Analysis"
+   → See deterministic synthesis (EMA trend, RSI zones, ATR plan)
+
+2. Add your OpenAI key for AI features:
+   → Click "AI & Backend Settings" (top-right)
+   → Paste your sk-... key
+   → Click "Fetch Live Models"
+   → Select:
+      • Analyst Model: gpt-4o or gpt-6.2-sol
+      • Scraper Model: gpt-4o-mini or gpt-6-luna
+      • Routing Mode: FastAPI + Community TV MCP Backend
+   → Save Settings Locally
+   → Run analysis again → get live AI + X/Threads scraping
+
+3. Explore the 4 tabs:
+   → Tab 1: Dual Analyzer (chart + TA + social + AI)
+   → Tab 2: Screener (Stage 1 TA → Stage 2 AI enrichment)
+   → Tab 3: Backtest + Forward trades ledger
+   → Tab 4: Local AI Archive (IndexedDB browser)
+
+
+STOPPING THE APP:
+─────────────────────────────────────────────────────────────────────
+
+• Close the "QuantPulse Backend" window → backend stops
+• Browser tab can stay open → app still works in Direct OpenAI mode
+  (but MCP features need backend running)
+
+
+NEXT TIME YOU LAUNCH:
+─────────────────────────────────────────────────────────────────────
+
+Setup is already done! Just double-click Launch QuantPulse.bat again.
+Takes only ~5 seconds to start.
+
+
+TROUBLESHOOTING:
+─────────────────────────────────────────────────────────────────────
+
+Backend won't start:
+  → Port 8000 already in use? Close other apps or change PORT in .env
+
+Python error:
+  → Delete backend\.venv folder
+  → Re-run launcher (reinstalls everything)
+
+Browser doesn't open:
+  → Manually open quantpulse_ai_quantitative_market_social_intel_terminal.html
+
+Can't install packages:
+  → Check internet connection (first run downloads ~200MB)
+
+MCP features not working:
+  → App still works in Direct OpenAI mode (browser → api.openai.com)
+
+
+MORE INFO:
+─────────────────────────────────────────────────────────────────────
+
+DEPLOY.md           → Full launcher guide & troubleshooting
+QUICKSTART.md       → Manual setup alternative (without launcher)
+README.md           → Full architecture & API reference
+backend\.env.example → Environment variables explained
+
+
+════════════════════════════════════════════════════════════════════════
+  Questions? Read DEPLOY.md or README.md
+════════════════════════════════════════════════════════════════════════
