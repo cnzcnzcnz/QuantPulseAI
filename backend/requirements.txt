@@ -11,9 +11,9 @@ pydantic==2.9.2
 pydantic-settings==2.6.0
 
 # Quantitative Analysis
-pandas>=2.2.0,<2.3.0
-pandas-ta @ git+https://github.com/twopirllc/pandas-ta.git@development
-numpy>=2.1.0,<3.0.0
+pandas>=2.3.2
+pandas-ta>=0.4.71b0
+numpy>=2.2.6,<3.0.0
 yfinance>=0.2.40
 
 # OpenAI & AI Agents
