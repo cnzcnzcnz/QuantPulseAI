@@ -1,14 +1,14 @@
 # QuantPulse AI Backend Dependencies
-# Python 3.11+
+# Python 3.12+
 
 # Web Framework
-fastapi==0.115.0
-uvicorn[standard]==0.32.0
-python-multipart==0.0.12
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+python-multipart>=0.0.12
 
 # Data Models & Validation
-pydantic==2.9.2
-pydantic-settings==2.6.0
+pydantic>=2.12.2
+pydantic-settings>=2.6.0
 
 # Quantitative Analysis
 pandas>=2.3.2
@@ -17,17 +17,17 @@ numpy>=2.2.6,<3.0.0
 yfinance>=0.2.40
 
 # OpenAI & AI Agents
-openai==1.54.4
-openai-agents==0.1.0
+openai>=3.0.0,<4
+openai-agents>=0.26.2
 
 # Firebase Admin SDK (Firestore)
-firebase-admin==6.5.0
+firebase-admin>=6.5.0
 
 # CORS & HTTP
-httpx==0.27.2
+httpx>=0.27.2
 
 # Environment & Config
-python-dotenv==1.0.1
+python-dotenv>=1.0.1
 
-# MCP Server Interface
-mcp>=1.1.0
+# MCP Server Interface (openai-agents requires >=1.30.0, excludes 2.0.x and 2.1.x)
+mcp>=1.30.0,!=2.0.*,!=2.1.*,<3
