@@ -1,13 +1,16 @@
 # QuantPulse AI — 5-Minute Quick Start Guide
 
-## 🎯 Easiest Path: 2-Click Launcher (Windows)
+## 🎯 Easiest Path: 2-Click Launcher
 
-**Double-click `Launch QuantPulse.bat` → Backend + Browser open automatically.**
+**Windows:** Double-click `Launch QuantPulse.bat`
 
-1. Navigate to the QuantPulse folder
-2. Double-click **`Launch QuantPulse.bat`**
-3. Wait ~1-2 minutes on first run (installs dependencies)
-4. Done! Backend starts in its own window + browser opens the app
+**Linux/Ubuntu:**
+```bash
+chmod +x launch-quantpulse.sh  # First time only
+./launch-quantpulse.sh
+```
+
+That's it! Backend + browser open automatically.
 
 See `DEPLOY.md` for full launcher documentation.
 

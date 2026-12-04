@@ -12,6 +12,7 @@
 
 # Unix scripts get LF
 *.sh text eol=lf
+launch-quantpulse.sh text eol=lf
 
 # Source code gets LF
 *.py text eol=lf

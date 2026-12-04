@@ -1,12 +1,24 @@
-# QuantPulse AI — Windows Desktop Launcher Guide
+# QuantPulse AI — Desktop Launcher Guide
 
 ## ✨ You have a **2-click launcher** ready!
 
-### How to use it:
+### Windows
 
 1. **Double-click** `Launch QuantPulse.bat` in this folder
 2. Wait ~1-2 minutes on first run (installs Python dependencies)
 3. **Done!** The app opens in your browser and backend starts automatically.
+
+### Linux / Ubuntu
+
+```bash
+# Make the script executable (first time only)
+chmod +x launch-quantpulse.sh
+
+# Run the launcher
+./launch-quantpulse.sh
+```
+
+Or double-click `launch-quantpulse.sh` in your file manager (right-click → Properties → Permissions → "Allow executing file as program" if needed).
 
 ---
 
@@ -53,23 +65,33 @@ When you run the launcher, two windows appear:
 
 ## Troubleshooting
 
+### Common Issues (All Platforms)
+
 ### "Python not found"
-Install Python 3.11+ from [python.org/downloads](https://www.python.org/downloads/) and re-run.
+**Windows:** Install Python 3.11+ from [python.org/downloads](https://www.python.org/downloads/) and re-run.
+
+**Linux/Ubuntu:**
+```bash
+sudo apt update
+sudo apt install python3.11 python3.11-venv python3-pip
+```
 
 ### "pip install failed"
 Check your internet connection. The launcher needs to download ~200MB of packages on first run.
 
 ### Backend window shows errors
 Check the error message. Common causes:
-- Port 8000 already in use → Close other apps using that port
-- Missing packages → Delete `backend\.venv` folder and re-run launcher
-- Firewall blocking → Allow Python through Windows Firewall
+- Port 8000 already in use → Close other apps using that port: `lsof -ti:8000 | xargs kill` (Linux) or Task Manager (Windows)
+- Missing packages → Delete `backend/.venv` folder and re-run launcher
+- Firewall blocking → Allow Python through firewall
 
 ### Browser doesn't open automatically
 Manually open `quantpulse_ai_quantitative_market_social_intel_terminal.html` in your browser.
 
 ### "tradingview-mcp-server not available"
 The launcher will warn but the app still works in Direct OpenAI mode. MCP features require `uv` to be installed (launcher installs it automatically).
+
+**Linux note:** If the launcher can't find a terminal emulator (gnome-terminal, xterm, konsole), the backend will run in the background. Check if it's running: `ps aux | grep uvicorn`
 
 ---
 
@@ -124,16 +146,22 @@ To reset just the Python environment:
 
 ## Advanced: Run Backend Only (Without Launcher)
 
-If you want to start the backend manually:
-
+**Windows:**
 ```powershell
 cd C:\Users\USER\Documents\QuantPulse\backend
 .\.venv\Scripts\Activate.ps1
 python server.py
 ```
 
+**Linux/Ubuntu:**
+```bash
+cd ~/QuantPulse/backend
+source .venv/bin/activate
+python server.py
+```
+
 Or using uvicorn directly:
-```powershell
+```bash
 uvicorn server:app --reload --port 8000
 ```
 

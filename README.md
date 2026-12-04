@@ -69,11 +69,17 @@ This is the most important design constraint in the project.
 
 ## Quick Start
 
-### Option 1: 2-Click Launcher (Windows) — Easiest ✨
+### Option 1: 2-Click Launcher — Easiest ✨
 
-**Double-click `Launch QuantPulse.bat`** in the project folder.
+**Windows:** Double-click `Launch QuantPulse.bat`
 
-That's it. The launcher automatically:
+**Linux/Ubuntu:**
+```bash
+chmod +x launch-quantpulse.sh  # First time only
+./launch-quantpulse.sh
+```
+
+The launcher automatically:
 - ✅ Checks Python 3.11+ is installed
 - ✅ Creates `.venv` virtual environment (first run only)
 - ✅ Installs all dependencies (first run only, ~2 minutes)
