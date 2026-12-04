@@ -11,10 +11,10 @@ pydantic==2.9.2
 pydantic-settings==2.6.0
 
 # Quantitative Analysis
-pandas==2.2.3
-pandas-ta==0.3.14b0
-numpy==2.1.3
-yfinance==0.2.48
+pandas>=2.2.0,<2.3.0
+pandas-ta>=0.3.14b0
+numpy>=2.1.0,<3.0.0
+yfinance>=0.2.40
 
 # OpenAI & AI Agents
 openai==1.54.4

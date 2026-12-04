@@ -80,6 +80,30 @@ fi
 
 print_ok "Found: Python $VERSION  ($SYSTEM_PYTHON)"
 
+# ── Step 1b: Ensure build tools are present (prevents slow source compilation) ─
+print_step "Checking build tools..."
+
+MISSING_TOOLS=()
+command -v gcc   &> /dev/null || MISSING_TOOLS+=("gcc")
+command -v make  &> /dev/null || MISSING_TOOLS+=("make")
+python3 -c "import _lzma" &> /dev/null || MISSING_TOOLS+=("liblzma-dev")
+
+if [[ ${#MISSING_TOOLS[@]} -gt 0 ]]; then
+    print_warn "Some build tools are missing: ${MISSING_TOOLS[*]}"
+    print_info "Installing build dependencies (requires sudo, one-time only)..."
+    sudo apt-get install -y --no-install-recommends \
+        gcc make python3-dev \
+        libhdf5-dev liblzma-dev libbz2-dev \
+        2>&1 | tail -3
+    if [[ $? -ne 0 ]]; then
+        print_warn "Could not install build tools. Compilation may be slow or fail."
+    else
+        print_ok "Build tools ready"
+    fi
+else
+    print_ok "Build tools present"
+fi
+
 # ── Step 2: Create virtual environment if missing ───────────────────────────
 print_step "Checking virtual environment..."
 
