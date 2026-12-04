@@ -238,3 +238,57 @@ For a true "open page and everything runs" Windows desktop experience, the right
 - Backend creates `AsyncOpenAI(api_key=...)` ephemerally per request, discarded immediately after
 - One-click wipe in settings clears `localStorage` + `IndexedDB` without touching Firestore
 - Look-ahead bias prevention: backtests process bars sequentially (`for i in range(50, len(bars))`) and never reference future bars
+
+---
+
+## Git Workflow
+
+### Branch structure
+
+| Branch | Purpose |
+|:--|:--|
+| `master` | Stable, deployable code only |
+| `develop` | Integration branch for new work |
+| `feature/<name>` | Individual features, branched from `develop` |
+| `fix/<name>` | Bug fixes, branched from `develop` (or `master` for hotfixes) |
+
+### Push to GitHub
+
+```bash
+# 1. Create a new repo on github.com (do NOT initialize with README)
+
+# 2. Add the remote
+git remote add origin https://github.com/YOUR_USERNAME/quantpulse-ai.git
+
+# 3. Push both branches
+git push -u origin master
+git push -u origin develop
+```
+
+### Daily workflow
+
+```bash
+# Start a new feature
+git checkout develop
+git checkout -b feature/electron-wrapper
+
+# Work, then commit
+git add .
+git commit -m "feat: add Electron wrapper for desktop distribution"
+
+# Merge back to develop when done
+git checkout develop
+git merge feature/electron-wrapper
+git push origin develop
+```
+
+### What is NOT committed (see `.gitignore`)
+
+| Path | Reason |
+|:--|:--|
+| `backend/.venv/` | Python virtual environment (recreated by launcher) |
+| `backend/.env` | Contains local config values (use `.env.example` as template) |
+| `backend/serviceAccountKey.json` | Firebase credentials — **never commit** |
+| `test_install.ps1` | Scratch test script |
+| `__pycache__/` | Python bytecode cache |
+| `.DS_Store`, `Thumbs.db` | OS-generated files |
