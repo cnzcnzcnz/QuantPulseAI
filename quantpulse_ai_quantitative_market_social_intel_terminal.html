@@ -1362,6 +1362,10 @@
 
     /**
      * 7. CSV / JSON CUSTOM DATA UPLOAD PARSER
+     * Supports two CSV formats:
+     *   A) OHLCV time-series  — columns: date, open, high, low, close, volume  (one instrument, many rows)
+     *   B) IDX screener snap  — columns: No, Date, Time, Code, Prev, Last, Freq, Open, High, Low, Close, Volume, ...
+     *                           (many instruments, one row each — detected by presence of "code" column)
      */
     function handleCustomFileUpload(event) {
       const file = event.target.files?.[0];
@@ -1371,74 +1375,208 @@
       reader.onload = (e) => {
         try {
           const content = e.target.result;
-          const customTicker = `CUSTOM:${file.name.replace(/\.[^/.]+$/, '').toUpperCase().slice(0, 12)}`;
-          let bars = [];
-          let fundamentals = { roe: 16.5, pe: 14.8, de: 0.25, divYield: 2.2 };
 
           if (file.name.endsWith('.json')) {
+            // ── JSON path (unchanged) ──────────────────────────────────────
+            const customTicker = `CUSTOM:${file.name.replace(/\.[^/.]+$/, '').toUpperCase().slice(0, 12)}`;
             const parsed = JSON.parse(content);
-            bars = Array.isArray(parsed) ? parsed : parsed.bars || [];
-            if (parsed.fundamentals) fundamentals = { ...fundamentals, ...parsed.fundamentals };
-          } else {
-            const lines = content.trim().split(/\r?\n/);
-            const headers = lines[0].toLowerCase().split(',').map(h => h.trim());
-            const idxDate = headers.findIndex(h => h.includes('date') || h.includes('time'));
-            const idxOpen = headers.indexOf('open');
-            const idxHigh = headers.indexOf('high');
-            const idxLow = headers.indexOf('low');
-            const idxClose = headers.indexOf('close');
-            const idxVol = headers.findIndex(h => h.includes('vol'));
-            const idxRoe = headers.indexOf('roe');
-            const idxPe = headers.indexOf('pe');
-
-            for (let i = 1; i < lines.length; i++) {
-              const cols = lines[i].split(',').map(c => c.trim());
-              if (cols.length < 5) continue;
-              bars.push({
-                time: cols[idxDate >= 0 ? idxDate : 0],
-                open: parseFloat(cols[idxOpen >= 0 ? idxOpen : 1]),
-                high: parseFloat(cols[idxHigh >= 0 ? idxHigh : 2]),
-                low: parseFloat(cols[idxLow >= 0 ? idxLow : 3]),
-                close: parseFloat(cols[idxClose >= 0 ? idxClose : 4]),
-                volume: parseFloat(cols[idxVol >= 0 ? idxVol : 5]) || 100000
-              });
-              if (idxRoe >= 0 && cols[idxRoe]) fundamentals.roe = parseFloat(cols[idxRoe]);
-              if (idxPe >= 0 && cols[idxPe]) fundamentals.pe = parseFloat(cols[idxPe]);
-            }
+            const bars = Array.isArray(parsed) ? parsed : parsed.bars || [];
+            const fundamentals = { roe: 16.5, pe: 14.8, de: 0.25, divYield: 2.2, ...(parsed.fundamentals || {}) };
+            if (bars.length < 2) throw new Error('JSON needs at least 2 OHLCV entries.');
+            _registerCustomAsset(customTicker, `Uploaded (${file.name})`, bars, fundamentals, true);
+            showToast(`Loaded ${bars.length} bars from ${file.name}!`, 'emerald');
+            return;
           }
 
-          if (bars.length < 15) {
-            throw new Error('Please provide at least 15 valid OHLCV rows.');
+          // ── CSV path ──────────────────────────────────────────────────────
+          const lines = content.trim().split(/\r?\n/);
+          const headers = lines[0].toLowerCase().split(',').map(h => h.trim());
+
+          // Detect IDX screener format: has a "code" column
+          const idxCode = headers.indexOf('code');
+          if (idxCode >= 0) {
+            _parseScreenerCSV(file.name, lines, headers);
+            return;
           }
 
-          MARKET_UNIVERSE[customTicker] = {
-            ticker: customTicker,
-            name: `Uploaded Dataset (${file.name})`,
-            market: 'IDX',
-            fundamentals,
-            socialScore: 0.52,
-            cashtagVelocity: '+120% (User Upload)',
-            bars,
-            socialFeed: [
-              { platform: 'X', handle: '@QuantPulseScanner', tag: 'UPLOAD INTEL', sentiment: 'BULLISH', time: 'Just now', text: `Auto-queried cashtag & news stream for uploaded dataset ${customTicker} (${bars.length} bars).` }
-            ]
-          };
+          // Standard OHLCV time-series
+          _parseOhlcvCSV(file.name, lines, headers);
 
-          const select = document.getElementById('asset-select');
-          const opt = document.createElement('option');
-          opt.value = customTicker;
-          opt.textContent = `${customTicker} — Uploaded (${bars.length} bars)`;
-          select.appendChild(opt);
-          select.value = customTicker;
-          activeTicker = customTicker;
-
-          renderMainChart(MARKET_UNIVERSE[customTicker]);
-          showToast(`Loaded ${bars.length} bars from ${file.name}!`, 'emerald');
         } catch (err) {
           showToast(`Upload failed: ${err.message}`, 'rose');
         }
       };
       reader.readAsText(file);
+    }
+
+    /** Parse IDX screener snapshot (many tickers, one bar each). */
+    function _parseScreenerCSV(fileName, lines, headers) {
+      const idxCode  = headers.indexOf('code');
+      const idxDate  = headers.findIndex(h => h === 'date');
+      const idxOpen  = headers.indexOf('open');
+      const idxHigh  = headers.indexOf('high');
+      const idxLow   = headers.indexOf('low');
+      const idxClose = headers.indexOf('close');
+      const idxVol   = headers.findIndex(h => h === 'volume');
+      const idxPrev  = headers.indexOf('prev');
+      const idxValue = headers.findIndex(h => h === 'value');
+
+      if (idxOpen < 0 || idxHigh < 0 || idxLow < 0 || idxClose < 0) {
+        throw new Error('Screener CSV missing Open/High/Low/Close columns.');
+      }
+
+      /** Convert "04-Dec-2026" → "2026-12-04" */
+      const MONTHS = { jan:'01',feb:'02',mar:'03',apr:'04',may:'05',jun:'06',
+                       jul:'07',aug:'08',sep:'09',oct:'10',nov:'11',dec:'12' };
+      function parseIdxDate(raw) {
+        if (!raw) return new Date().toISOString().slice(0, 10);
+        const m = raw.match(/^(\d{2})-([A-Za-z]{3})-(\d{4})$/);
+        if (m) return `${m[3]}-${MONTHS[m[2].toLowerCase()] || '01'}-${m[1]}`;
+        // already YYYY-MM-DD or similar
+        return raw.slice(0, 10);
+      }
+
+      const select = document.getElementById('asset-select');
+      let firstTicker = null;
+      let loadedCount = 0;
+
+      for (let i = 1; i < lines.length; i++) {
+        const cols = lines[i].split(',').map(c => c.trim());
+        if (cols.length < 5) continue;
+        const code = cols[idxCode];
+        if (!code) continue;
+
+        const dateStr = parseIdxDate(idxDate >= 0 ? cols[idxDate] : '');
+        const open    = parseFloat(cols[idxOpen]);
+        const high    = parseFloat(cols[idxHigh]);
+        const low     = parseFloat(cols[idxLow]);
+        const close   = parseFloat(cols[idxClose]);
+        const volume  = parseFloat(cols[idxVol] || '0') || 0;
+        const prev    = idxPrev >= 0 ? parseFloat(cols[idxPrev]) : close;
+
+        if (isNaN(open) || isNaN(close)) continue;
+
+        const ticker = `IDX:${code}`;
+        const changePct = prev > 0 ? ((close - prev) / prev) * 100 : 0;
+
+        // Build a minimal bar array — just the snapshot bar
+        // (chart will show a single candle; user can stack days by re-uploading)
+        const bar = { time: dateStr, open, high, low, close, volume };
+
+        // If ticker already exists in universe, append the bar (avoid duplicate dates)
+        if (MARKET_UNIVERSE[ticker]) {
+          const existing = MARKET_UNIVERSE[ticker].bars;
+          if (!existing.find(b => b.time === dateStr)) {
+            existing.push(bar);
+            existing.sort((a, b) => a.time.localeCompare(b.time));
+          }
+        } else {
+          const fundamentals = { roe: 0, pe: 0, de: 0, divYield: 0 };
+          _registerCustomAsset(
+            ticker,
+            `${code} — IDX (Screener Import)`,
+            [bar],
+            fundamentals,
+            false   // don't auto-select yet
+          );
+        }
+
+        if (!firstTicker) firstTicker = ticker;
+        loadedCount++;
+      }
+
+      if (loadedCount === 0) throw new Error('No valid rows found in screener CSV.');
+
+      // Rebuild the select options for all newly added tickers
+      // (remove old CUSTOM: entries for this batch, then add all IDX: screener entries)
+      Array.from(select.options).forEach(o => {
+        if (o.value.startsWith('IDX:') && MARKET_UNIVERSE[o.value]?.name?.includes('Screener Import')) {
+          select.remove(o.index);
+        }
+      });
+      Object.values(MARKET_UNIVERSE)
+        .filter(a => a.name?.includes('Screener Import'))
+        .forEach(a => {
+          const opt = document.createElement('option');
+          opt.value = a.ticker;
+          opt.textContent = `${a.ticker} — ${a.ticker.split(':')[1]} (Screener)`;
+          select.appendChild(opt);
+        });
+
+      // Select first ticker
+      if (firstTicker) {
+        select.value = firstTicker;
+        activeTicker = firstTicker;
+        renderMainChart(MARKET_UNIVERSE[firstTicker]);
+      }
+
+      showToast(`Screener imported: ${loadedCount} stocks. Select any from the dropdown.`, 'emerald');
+    }
+
+    /** Parse standard OHLCV time-series CSV (one instrument). */
+    function _parseOhlcvCSV(fileName, lines, headers) {
+      const idxDate  = headers.findIndex(h => h.includes('date') || h.includes('time'));
+      const idxOpen  = headers.indexOf('open');
+      const idxHigh  = headers.indexOf('high');
+      const idxLow   = headers.indexOf('low');
+      const idxClose = headers.indexOf('close');
+      const idxVol   = headers.findIndex(h => h.includes('vol'));
+      const idxRoe   = headers.indexOf('roe');
+      const idxPe    = headers.indexOf('pe');
+      const fundamentals = { roe: 16.5, pe: 14.8, de: 0.25, divYield: 2.2 };
+      const bars = [];
+
+      for (let i = 1; i < lines.length; i++) {
+        const cols = lines[i].split(',').map(c => c.trim());
+        if (cols.length < 5) continue;
+        bars.push({
+          time:   cols[idxDate >= 0 ? idxDate : 0],
+          open:   parseFloat(cols[idxOpen  >= 0 ? idxOpen  : 1]),
+          high:   parseFloat(cols[idxHigh  >= 0 ? idxHigh  : 2]),
+          low:    parseFloat(cols[idxLow   >= 0 ? idxLow   : 3]),
+          close:  parseFloat(cols[idxClose >= 0 ? idxClose : 4]),
+          volume: parseFloat(cols[idxVol   >= 0 ? idxVol   : 5]) || 100000
+        });
+        if (idxRoe >= 0 && cols[idxRoe]) fundamentals.roe = parseFloat(cols[idxRoe]);
+        if (idxPe  >= 0 && cols[idxPe])  fundamentals.pe  = parseFloat(cols[idxPe]);
+      }
+
+      if (bars.length < 2) throw new Error('Please provide at least 2 valid OHLCV rows.');
+
+      const customTicker = `CUSTOM:${fileName.replace(/\.[^/.]+$/, '').toUpperCase().slice(0, 12)}`;
+      _registerCustomAsset(customTicker, `Uploaded (${fileName})`, bars, fundamentals, true);
+      showToast(`Loaded ${bars.length} bars from ${fileName}!`, 'emerald');
+    }
+
+    /** Register an asset in MARKET_UNIVERSE and optionally select + render it. */
+    function _registerCustomAsset(ticker, label, bars, fundamentals, autoSelect) {
+      MARKET_UNIVERSE[ticker] = {
+        ticker,
+        name: label,
+        market: ticker.startsWith('IDX:') ? 'IDX' : 'CUSTOM',
+        fundamentals,
+        socialScore: 0.52,
+        cashtagVelocity: 'Uploaded',
+        bars,
+        socialFeed: [
+          { platform: 'X', handle: '@QuantPulseScanner', tag: 'UPLOAD INTEL', sentiment: 'NEUTRAL',
+            time: 'Just now', text: `Dataset loaded for ${ticker} (${bars.length} bar${bars.length > 1 ? 's' : ''}).` }
+        ]
+      };
+
+      if (autoSelect) {
+        const select = document.getElementById('asset-select');
+        // Remove existing option for same ticker if present
+        const existing = Array.from(select.options).find(o => o.value === ticker);
+        if (existing) select.remove(existing.index);
+        const opt = document.createElement('option');
+        opt.value = ticker;
+        opt.textContent = `${ticker} — ${label}`;
+        select.appendChild(opt);
+        select.value = ticker;
+        activeTicker = ticker;
+        renderMainChart(MARKET_UNIVERSE[ticker]);
+      }
     }
 
     function downloadSampleCSV() {
