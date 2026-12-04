@@ -170,8 +170,8 @@ if [[ -f "$UV_EXE" ]]; then
     print_ok "uv available: $UV_EXE"
     # Warm-up: pre-fetch tradingview-mcp-server
     print_info "Pre-fetching TradingView MCP package (cached after first run)..."
-    "$UV_EXE" tool install --quiet tradingview-mcp-server > /dev/null 2>&1
-    if [[ $? -eq 0 ]]; then
+    "$UV_EXE" tool install tradingview-mcp-server > /dev/null 2>&1 || true
+    if "$UV_EXE" tool list 2>/dev/null | grep -q "tradingview-mcp-server"; then
         print_ok "tradingview-mcp-server ready"
     else
         print_warn "Could not pre-fetch tradingview-mcp-server (offline?). MCP features may be limited."
